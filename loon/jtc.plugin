@@ -1,0 +1,19 @@
+#!name = 捷停车签到
+#!desc = 捷停车微信小程序每日签到、浏览找优惠与浏览车位优选（支持多账号，由 Surge 版转换）
+#!author = Tag36 (Loon 适配)
+#!homepage = https://github.com/Tag36/Surge
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=微信打开捷停车小程序时自动保存登录态，抓完所有账号后可关闭
+sign = switch,true,tag=启用自动签到,desc=按定时表达式自动签到做任务
+doBrowse = switch,true,tag=浏览任务,desc=执行「浏览找优惠」与「浏览车位优选」
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+videoMax = input,"0",type=string,tag=每日看视频次数上限,desc=0=关闭。原脚本提示有封号风险，建议保持 0
+cronExpression = input,"32 8 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:32
+
+[Script]
+http-response ^https?:\/\/www\.jslife\.com\.cn\/wxhttp\/ script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jtc_loon.js, requires-body=true, tag=捷停车获取登录态, enable={capture}, argument=[{capture},{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jtc_loon.js, tag=捷停车签到, enable={sign}, argument=[{doBrowse},{videoMax},{notify}]
+
+[MitM]
+hostname = www.jslife.com.cn

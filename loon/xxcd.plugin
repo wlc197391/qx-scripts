@@ -1,0 +1,17 @@
+#!name = 星星充电 签到与任务
+#!desc = 星星充电每日签到与任务, 自动获取登录凭证 (由 QX 版转换)
+#!author = TG@ZenMoFiShi (Loon 适配)
+#!homepage = https://github.com/ZenmoFeiShi/Qx
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开星星充电小程序时自动捕获并保存登录凭证
+sign = switch,true,tag=启用自动签到,desc=按定时表达式自动签到并做任务
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+cronExpression = input,"50 8 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:50
+
+[Script]
+http-request ^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/xxcd_loon.js, tag=星星充电获取CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/xxcd_loon.js, tag=星星充电签到与任务, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = gateway.starcharge.com, gateway.sccncdn.com

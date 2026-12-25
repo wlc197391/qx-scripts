@@ -1,0 +1,21 @@
+#!name = 淘宝闪购 免单与幸运星 (简化版)
+#!desc = 淘宝闪购/饿了么免单签到抽奖 + 幸运星签到, 自动获取登录态 (由青龙脚本移植, 不含任务打点/助力)
+#!author = Mist (青龙原版) / Loon 移植
+#!homepage = https://github.com/yang7758258/ohhh_QL-Script
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开淘宝闪购/饿了么活动页时自动捕获并保存登录态
+sign = switch,true,tag=启用自动任务,desc=按定时表达式自动免单签到抽奖/幸运星签到
+notify = switch,true,tag=通知,desc=捕获成功/任务结果时发送通知
+tasks = input,"etmd,lucky,task",type=string,tag=任务清单,desc=逗号分隔: etmd免单 lucky幸运星 task任务打点领奖
+lat = input,"39.90923",type=string,tag=纬度,desc=活动定位纬度, 建议改成你所在城市
+lng = input,"116.397428",type=string,tag=经度,desc=活动定位经度, 建议改成你所在城市
+cityId = input,"126",type=string,tag=城市ID,desc=抽免单城市ID, 默认126
+cronExpression = input,"20 9 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 09:20
+
+[Script]
+http-request ^https:\/\/[^\/]*\.(ele\.me|taobao\.com)\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/shangou_loon.js, tag=淘宝闪购获取CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/shangou_loon.js, tag=淘宝闪购免单幸运星, enable={sign}, argument=[{notify},{tasks},{lat},{lng},{cityId}]
+
+[MitM]
+hostname = *.ele.me, *.taobao.com

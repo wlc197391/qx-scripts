@@ -203,11 +203,13 @@ async function run() {
         else lines.push("提现：暂无符合阈值的档位");
         lines.push("今日已申请 " + (d.day_apply_count || 0) + "/" + (d.max_apply_count || 0));
         const now = new Date();
-        const sig = now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate()+"|"+(withdrawOnly?"pre":"run")+"|"+avail.map(x=>x.coins).join(",")+"|"+soldOut.map(x=>x.coins).join(",");
+        const hour = now.getHours();
+        const mode = !withdrawOnly ? "run" : (hour === 23 ? "pre2358" : (hour === 0 ? "recheck0001" : "monitor"));
+        const sig = now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate()+"|"+mode+"|"+avail.map(x=>x.coins).join(",")+"|"+soldOut.map(x=>x.coins).join(",");
         const lastSig = $persistentStore.read("kugou_withdraw_notify_v1") || "";
         if ((avail.length || withdrawOnly) && sig !== lastSig) {
           $persistentStore.write(sig, "kugou_withdraw_notify_v1");
-          const title = avail.length ? "有可提档位，手动提现" : "0点额度刷新提醒";
+          const title = avail.length ? "有可提档位，手动提现" : (mode === "recheck0001" ? "0点重查：暂无可提档位" : "0点额度刷新提醒");
           const body = avail.length
             ? "余额 " + bal + " 金币，可提 " + avail.map(fmt).join("/") + "。点通知打开酷狗，进 我的→赚钱中心→提现 手动确认（不自动提交）"
             : "余额 " + bal + " 金币" + (soldOut.length ? "，够 " + soldOut.map(fmt).join("/") + " 但今日已兑完" : "") + "。0点额度刷新，提前打开酷狗 我的→赚钱中心→提现 准备手动抢";

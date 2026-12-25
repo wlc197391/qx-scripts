@@ -1,0 +1,12 @@
+#!name = 淘宝闪购签到与任务
+#!desc = 免单签到+抽奖 / 幸运星签到 / 任务打点领奖, 打开免单或幸运星页面捕获登录态
+#!author = Mist (青龙原版) / QX 移植
+
+[rewrite_local]
+^https:\/\/[^\/]*\.(ele\.me|taobao\.com)\/.* url script-request-header https://raw.githubusercontent.com/wlc197391/qx-scripts/main/shangou_qx.js
+
+[task_local]
+20 9 * * * https://raw.githubusercontent.com/wlc197391/qx-scripts/main/shangou_qx.js, tag=淘宝闪购签到, enabled=true
+
+[mitm]
+hostname = *.ele.me, *.taobao.com

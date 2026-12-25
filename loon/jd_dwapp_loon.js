@@ -3,6 +3,11 @@
 // 复用已有 CookieJD 存储, 注入为 JD_COOKIE 环境变量
 var $prefs = {
   valueForKey: function (key) {
+    if (key === 'CookiesJD') {
+      var ck2 = $persistentStore.read('CookieJD');
+      if (ck2) return JSON.stringify([{ cookie: ck2 }]);
+      return null;
+    }
     if (key === 'JD_ENV_JSON') {
       var ck = $persistentStore.read('CookieJD');
       if (ck) return JSON.stringify({ JD_COOKIE: ck });

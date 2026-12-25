@@ -37,7 +37,7 @@ if (typeof $request!=="undefined" && $request && $request.url) {
 }
 function req(method, url, token, body, raw) {
   return new Promise((resolve, reject) => {
-    const opts = { url: url, headers: { Cookie: cookieOf(token), "User-Agent": UA, Accept: raw ? "text/html,*/*" : "application/json, text/plain, */*" }, timeout: 20000 };
+    const opts = { url: url, headers: { Cookie: cookieOf(token), "User-Agent": UA, Accept: raw ? "text/html,*/*" : "application/json, text/plain, */*", "Accept-Language": "zh-CN,zh-Hans;q=0.9", Referer: PAGE + "&showFloat=1", Origin: HOST, s_channel: "ios_oppostore", s_version: "500300", source_type: "505", clientPackage: "com.oppo.store", brand: "iPhone", model: "iPhone17%2C1", screen_size: "375x812", timeStamp: String(Date.now()) }, timeout: 20000 };
     if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
     const cb = (err, resp, data) => {
       if (err) return reject(new Error(/timeout/i.test(String(err)) ? "请求超时" : String(err).slice(0, 80)));
@@ -102,12 +102,13 @@ async function run() {
       if (r.code === 200 && rd.awardValue !== undefined) {
         if (Number(rd.awardType) === 1) points += Number(rd.awardValue) || 0;
         lines.push("签到：成功 +" + rd.awardValue + (Number(rd.awardType) === 1 ? " 分" : ""));
-      } else lines.push("签到未成：" + (r.msg || r.message || r.errorMessage || JSON.stringify(r).slice(0, 60)));
+      } else if (/已签|签到过/.test(r.message||"")) lines.push("签到：今日已签");
+      else lines.push("签到未成：" + (r.msg || r.message || r.errorMessage || JSON.stringify(r).slice(0, 60)));
     }
   }
 
   if (wanted.indexOf("task") >= 0) {
-    let done = 0, manual = 0;
+    let done = 0, manual = 0; const doneNames = [];
     const actIds = TASK_ACTIVITIES.slice();
     if (disc.taskId && actIds.indexOf(disc.taskId) < 0) actIds.unshift(disc.taskId);
     for (const actId of actIds) {
@@ -119,7 +120,7 @@ async function run() {
           if (status === 3) continue;
           const type = Number(task.taskType);
           if (status === 1) {
-            if (type !== 1 && type !== 2) { manual++; continue; }
+            if (type !== 1 && type !== 2 && type !== 5) { manual++; continue; }
             const crowd = await req("GET", API + "/task/checkCrowd?activityId=" + actId + "&taskId=" + task.taskId, token).catch(() => ({}));
             if (crowd.data && crowd.data.result === false) continue;
             await req("GET", API + "/taskReport/signInOrShareTask?taskId=" + task.taskId + "&activityId=" + actId + "&taskType=" + type, token).catch(() => ({}));
@@ -128,7 +129,7 @@ async function run() {
           const rw = await req("GET", API + "/task/receiveAward?taskId=" + task.taskId + "&activityId=" + actId + "&creditsAddActionId=" + CREDITS_ADD + "&business=1", token);
           const rd = rw.data || {};
           if (rw.code === 200 && (rd.awardValue !== undefined || rd.receiveStatus !== undefined)) {
-            done++;
+            done++; if (task.taskName) doneNames.push(task.taskName);
             if (Number(rd.awardType) === 1) points += Number(rd.awardValue) || 0;
             if (rd.raffleId) raffles[String(rd.raffleId)] = true;
           }
@@ -138,7 +139,7 @@ async function run() {
         }
       } catch (e) {}
     }
-    lines.push("日常任务：领奖 " + done + " 项" + (manual ? "，需手动 " + manual + " 项（学生认证/首单等）" : ""));
+    lines.push("日常任务：领奖 " + done + " 项" + (doneNames.length ? "（" + doneNames.join("、") + "）" : "") + (manual ? "，需手动 " + manual + " 项（学生认证/首单等）" : ""));
   }
 
   if (wanted.indexOf("raffle") >= 0) {

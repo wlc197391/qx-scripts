@@ -162,6 +162,8 @@ async function signIn() {
 // 真实结构（2026-12-20 真机抓包）：data.taskItems[] + data.summaryTask，
 // status 0=去完成 1=领取 2=已完成，progress=已完成次数，condition=目标次数
 function normalizeTask(raw, act) {
+  let steps = [];
+  try { steps = Array.isArray(raw.stepInfos) ? raw.stepInfos : JSON.parse(raw.stepInfos || "[]"); } catch (e) { steps = []; }
   return {
     id: Number(raw.id),
     aid: act.aid,
@@ -171,6 +173,7 @@ function normalizeTask(raw, act) {
     status: Number(raw.status) || 0,
     progress: Number(raw.progress) || 0,
     condition: Number(raw.condition) || 0,
+    steps: steps.map((s) => ({ stepNo: Number(s.stepNo), stepStatus: Number(s.stepStatus) || 0, worth: Number(s.worth) || 0 })),
   };
 }
 
@@ -196,13 +199,39 @@ async function fetchActivity(act) {
 // ---------- 看视频/看广告任务（taskType=109） ----------
 
 // 领取奖励：status 0 领取成功 / 1 已领取 / -1 未完成 / -2 任务不存在
-async function drawAward(task) {
-  const r = await postJson(task.base + "/drawTaskAward" + LIST_QUERY, { aid: task.aid, taskId: task.id });
-  const status = r.json && r.json.ret === 0 && r.json.data ? r.json.data.status : null;
-  if (status === 0 || status === 1) { log("领取任务 " + task.id + "(" + task.title + ") 成功"); return true; }
+async function drawAward(task, stepNo) {
+  const body = { aid: task.aid, taskId: task.id };
+  if (stepNo) body.stepNo = stepNo;
+  const r = await postJson(task.base + "/drawTaskAward" + LIST_QUERY, body);
+  const data = r.json && r.json.ret === 0 ? r.json.data : null;
+  const status = data ? data.status : null;
+  if (status === 0 || status === 1) {
+    log("领取任务 " + task.id + "(" + task.title + ")" + (stepNo ? " 第" + stepNo + "档" : "") +
+      " 成功 +" + ((data && data.awardCount) || 0));
+    return (data && data.awardCount) || 0;
+  }
   log("领取任务 " + task.id + "(" + task.title + ") 失败 status=" + status +
     " ret=" + (r.json && r.json.ret) + " " + msgOf(r));
-  return false;
+  return 0;
+}
+
+// 分档任务（如每日收听 type=4）：stepStatus=1 的档位逐档领取，2026-12-26 真机验证
+// 外部导流任务 type=12/102 无点击上报接口（guideLink 多为空、完成靠外部App回调），只统计不模拟
+async function claimStepTasks(activities) {
+  let claimed = 0, coins = 0, external = 0;
+  for (const act of ACTIVITIES) {
+    const data = activities[act.aid];
+    if (!data) continue;
+    for (const task of data.tasks) {
+      if (task.taskType === 12 || task.taskType === 102) { if (task.status === 0) external++; }
+      for (const step of task.steps || []) {
+        if (step.stepStatus === 1) { coins += await drawAward(task, step.stepNo); claimed++; }
+      }
+      if (task.status === 1 && !(task.steps || []).length) { coins += await drawAward(task); claimed++; }
+    }
+  }
+  if (external) log("外部导流任务 " + external + " 个需手动去完成（无模拟点击接口）");
+  return { claimed, coins, external };
 }
 
 // 看视频/广告进度由广告回调在服务端记账（ticket 签名不可伪造），脚本只领取可领取奖励
@@ -275,6 +304,7 @@ async function main() {
 
   const activities = {};
   for (const act of ACTIVITIES) activities[act.aid] = await fetchActivity(act);
+  const steps = await claimStepTasks(activities);
   const video = await videoTasks(activities);
   const challenge = await dailyChallenge(activities[183] && activities[183].summary);
 
@@ -289,6 +319,8 @@ async function main() {
   }
   const parts = [];
   if (rewardFailed) parts.push("奖励下发失败");
+  if (steps.claimed) parts.push("分档奖励 +" + steps.coins);
+  if (steps.external) parts.push("外部任务 " + steps.external + " 个手动做");
   for (const g of video.groups) {
     parts.push((g.aid === 112 ? "看视频 " : "看广告 ") + g.done + "/" + g.total);
   }

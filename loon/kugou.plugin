@@ -1,5 +1,5 @@
 #!name = 酷狗概念版 签到与刷金币 (简化版)
-#!desc = 酷狗概念版签到/全任务刷金币/提现档位播报, 自动获取登录态 (由青龙脚本移植, 不自动提现)
+#!desc = 酷狗概念版签到/全任务刷金币/提现监控提醒, 自动获取登录态 (由青龙脚本移植, 不自动提现, 需手动确认)
 #!author = Mist (青龙原版) / Loon 移植
 #!homepage = https://github.com/yang7758258/ohhh_QL-Script
 
@@ -8,11 +8,17 @@ capture = switch,true,tag=启用捕获,desc=打开酷狗概念版任务中心时
 sign = switch,true,tag=启用自动任务,desc=按定时表达式自动签到并刷任务金币
 notify = switch,true,tag=通知,desc=捕获成功/任务结果时发送通知
 tasks = input,"sign,tasks,levels",type=string,tag=任务清单,desc=逗号分隔: sign签到 tasks刷任务 levels提现档位播报
+withdrawNotify = switch,true,tag=提现监控提醒,desc=余额够档位/额度刷新前单独通知, 不自动提交提现
+withdrawMin = input,"3000",type=string,tag=提现提醒最低金币,desc=只提醒不低于此金币数的档位, 默认3000(约0.3元)
+withdrawUrl = input,"kugouURL://",type=string,tag=通知跳转链接,desc=点击提现通知打开的链接, 默认打开酷狗App后手动进我的-赚钱中心-提现
 cronExpression = input,"2 8,12,20 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:02/12:02/20:02
+withdrawCron = input,"58 23 * * *",type=string,tag=额度刷新提醒cron,desc=默认每天23:58提醒0点额度刷新前准备手动提现
 
 [Script]
 http-request ^https:\/\/gateway\.kugou\.com\/yutc\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/kugou_loon.js, tag=酷狗概念版获取CK, enable={capture}, argument=[{notify}]
-cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/kugou_loon.js, tag=酷狗概念版刷金币, enable={sign}, argument=[{notify},{tasks}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/kugou_loon.js, tag=酷狗概念版刷金币, enable={sign}, argument=[{notify},{tasks},{withdrawNotify},{withdrawMin},{withdrawUrl}]
+
+cron {withdrawCron} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/kugou_loon.js, tag=酷狗概念版提现额度提醒, enable={withdrawNotify}, argument=[{notify},{withdrawNotify},{withdrawMin},{withdrawUrl}]
 
 [MitM]
 hostname = gateway.kugou.com

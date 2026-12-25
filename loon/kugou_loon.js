@@ -1,11 +1,12 @@
-// 酷狗概念版 Loon 简化版: 签到 / 全任务刷金币 / 余额与提现档位播报
-// 由青龙脚本 kugou_concept_daily.js 移植; 不自动提现 (涉及微信 openid 与资金, 需手动确认)
+// 酷狗概念版 Loon 简化版: 签到 / 全任务刷金币 / 提现监控提醒
+// 由青龙脚本 kugou_concept_daily.js 移植; 只监控余额与档位并通知, 不自动提交提现, 保留人工确认
 const NAME = "酷狗概念版";
 const KEY = "kugou_loon_auth_v1";
 const HOST = "gateway.kugou.com";
 const SALT = "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt";
 const arg = (typeof $argument !== "undefined" && $argument) || {};
 function notify(t,b){ if(arg.notify!==false) $notification.post(NAME,t,b||""); }
+function notifyOpen(t,b){ if(arg.notify!==false && arg.withdrawNotify!==false) $notification.post(NAME,t,b||"",{openUrl:String(arg.withdrawUrl||"kugouURL://")}); }
 function load(){ try{return JSON.parse($persistentStore.read(KEY)||"{}");}catch(e){return {};} }
 function save(v){ $persistentStore.write(JSON.stringify(v),KEY); }
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
@@ -79,7 +80,8 @@ function req(method, url, headers, body) {
 async function run() {
   const acc = load();
   if (!acc.userid || !acc.token) { notify("尚未获取 CK", "请打开酷狗概念版任务中心一次，自动捕获登录态"); return; }
-  const wanted = String(arg.tasks || "sign,tasks,levels").split(",").map(s => s.trim());
+  const withdrawOnly = !arg.tasks;
+  const wanted = withdrawOnly ? [] : String(arg.tasks).split(",").map(s => s.trim());
   const lines = [];
   let gain = 0;
 
@@ -179,18 +181,42 @@ async function run() {
   const u1 = await userInfo();
   if (u1.ok) lines.push("金币 " + u0.balance + " → " + u1.balance + "（+" + (u1.balance - u0.balance) + "）");
 
-  if (wanted.indexOf("levels") >= 0) {
+  // 提现监控模块(独立): 只查余额/档位/额度并通知, 不调用任何提现申请接口
+  if (arg.withdrawNotify !== false && (withdrawOnly || wanted.indexOf("levels") >= 0)) {
     try {
       const r = await call("GET", "/yutc/youth/v1/withdraw/levels", { appver: "1000" });
-      if (okOf(r)) {
+      if (!okOf(r)) lines.push("提现监控：" + errOf(r));
+      else {
         const d = dataOf(r) || {};
         const bal = u1.ok ? u1.balance : u0.balance;
-        const avail = (d.list || []).filter(x => x.can_apply && !x.no_stock && x.level_id && bal >= Number(x.coins || 0));
-        if (avail.length) lines.push("提现：有可提档位 " + avail.map(x => x.coins + "金币").join("/") + "，请手动提现");
-        else lines.push("提现：暂无可提档位（今日已申请 " + (d.day_apply_count || 0) + "/" + (d.max_apply_count || 0) + "）");
+        const minCoins = Number(arg.withdrawMin || 3000);
+        const list = (d.list || []).filter(x => x.level_id && Number(x.coins || 0) >= minCoins).sort((a,b)=>Number(a.coins)-Number(b.coins));
+        const eligible = list.filter(x => bal >= Number(x.coins || 0));
+        const avail = eligible.filter(x => x.can_apply && !x.no_stock);
+        const soldOut = eligible.filter(x => x.no_stock || !x.can_apply);
+        const next = list.filter(x => bal < Number(x.coins || 0))[0];
+        const fmt = x => x.coins + "金币(≈¥" + (Number(x.coins)/u0.rate).toFixed(2) + ")";
+        console.log("[酷狗提现监控] balance=" + bal + " levels=" + list.map(x=>x.coins+":can="+x.can_apply+",no_stock="+x.no_stock).join(",") + " day=" + (d.day_apply_count||0) + "/" + (d.max_apply_count||0));
+        if (avail.length) lines.push("提现：可提 " + avail.map(fmt).join("/") + "，点通知打开App手动提现");
+        else if (soldOut.length) lines.push("提现：余额够 " + soldOut.map(fmt).join("/") + " 但今日额度已兑完，0点刷新");
+        else if (next) lines.push("提现：还差 " + (Number(next.coins)-bal) + " 金币到 " + fmt(next));
+        else lines.push("提现：暂无符合阈值的档位");
+        lines.push("今日已申请 " + (d.day_apply_count || 0) + "/" + (d.max_apply_count || 0));
+        const now = new Date();
+        const sig = now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate()+"|"+(withdrawOnly?"pre":"run")+"|"+avail.map(x=>x.coins).join(",")+"|"+soldOut.map(x=>x.coins).join(",");
+        const lastSig = $persistentStore.read("kugou_withdraw_notify_v1") || "";
+        if ((avail.length || withdrawOnly) && sig !== lastSig) {
+          $persistentStore.write(sig, "kugou_withdraw_notify_v1");
+          const title = avail.length ? "有可提档位，手动提现" : "0点额度刷新提醒";
+          const body = avail.length
+            ? "余额 " + bal + " 金币，可提 " + avail.map(fmt).join("/") + "。点通知打开酷狗，进 我的→赚钱中心→提现 手动确认（不自动提交）"
+            : "余额 " + bal + " 金币" + (soldOut.length ? "，够 " + soldOut.map(fmt).join("/") + " 但今日已兑完" : "") + "。0点额度刷新，提前打开酷狗 我的→赚钱中心→提现 准备手动抢";
+          notifyOpen(title, body);
+        }
       }
-    } catch (e) {}
+    } catch (e) { lines.push("提现监控异常：" + e.message); }
   }
 
-  notify(gain > 0 ? "任务完成 +" + gain + " 金币" : "任务完成", lines.join("\n"));
+  if (!withdrawOnly) notify(gain > 0 ? "任务完成 +" + gain + " 金币" : "任务完成", lines.join("\n"));
+  else console.log("[酷狗提现监控] " + lines.join(" | "));
 }

@@ -196,7 +196,7 @@ async function run() {
         const soldOut = eligible.filter(x => x.no_stock || !x.can_apply);
         const next = list.filter(x => bal < Number(x.coins || 0))[0];
         const fmt = x => x.coins + "金币(≈¥" + (Number(x.coins)/u0.rate).toFixed(2) + ")";
-        console.log("[酷狗提现监控] balance=" + bal + " levels=" + list.map(x=>x.coins+":can="+x.can_apply+",no_stock="+x.no_stock).join(",") + " day=" + (d.day_apply_count||0) + "/" + (d.max_apply_count||0));
+        console.log("[酷狗提现监控] raw=" + JSON.stringify((d.list||[]).slice(0,8)) + " balance=" + bal + " levels=" + list.map(x=>x.coins+":can="+x.can_apply+",no_stock="+x.no_stock).join(",") + " day=" + (d.day_apply_count||0) + "/" + (d.max_apply_count||0));
         if (avail.length) lines.push("提现：可提 " + avail.map(fmt).join("/") + "，点通知打开App手动提现");
         else if (soldOut.length) lines.push("提现：余额够 " + soldOut.map(fmt).join("/") + " 但今日额度已兑完，0点刷新");
         else if (next) lines.push("提现：还差 " + (Number(next.coins)-bal) + " 金币到 " + fmt(next));

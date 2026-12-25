@@ -8,7 +8,7 @@ capture = switch,true,tag=启用捕获,desc=打开 OPPO 商城积分商城/活�
 sign = switch,true,tag=启用自动任务,desc=按定时表达式自动签到/做任务/抽奖
 notify = switch,true,tag=通知,desc=捕获成功/任务结果时发送通知
 tasks = input,"sign,task,raffle",type=string,tag=任务清单,desc=逗号分隔: sign签到 task日常任务 raffle抽奖
-signActivity = input,"2127323960231337984",type=string,tag=签到活动ID,desc=签到活动每月更换, 失效时改这里
+signActivity = input,"2127323960231337984",type=string,tag=签到活动ID,desc=自动发现当前签到活动, 这里仅作兜底
 cronExpression = input,"10 9 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 09:10
 
 [Script]

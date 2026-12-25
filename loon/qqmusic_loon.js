@@ -4,7 +4,8 @@
 
 var $prefs = {
   valueForKey: function (key) { return $persistentStore.read(key); },
-  setValueForKey: function (value, key) { return $persistentStore.write(value, key); }
+  setValueForKey: function (value, key) { return $persistentStore.write(value, key); },
+  removeValueForKey: function (key) { return $persistentStore.write(null, key); }
 };
 
 var $notify = function (title, subtitle, body) {

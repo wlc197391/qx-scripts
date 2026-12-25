@@ -1,0 +1,17 @@
+#!name = 京东京豆签到
+#!desc = 京东多合一签到领京豆 (NobyDa 版, 接口较旧可能部分失效)
+#!author = NobyDa (Loon 适配)
+#!homepage = https://github.com/NobyDa/Script
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=Safari 登录京东网页版时捕获 Cookie
+sign = switch,true,tag=启用自动签到,desc=按定时表达式签到领京豆
+notify = switch,true,tag=通知,desc=签到结果通知
+cronExpression = input,"15 9,14,20 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron。默认每天 09:15/14:15/20:15
+
+[Script]
+http-request ^https:\/\/[^\/]*\.jd\.com\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jd_capture.js, tag=获取京东Cookie, enable={capture}
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jd_sign.js, tag=京东京豆签到, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = *.jd.com

@@ -1,0 +1,17 @@
+#!name = 快手招财鸭 签到喂食领奖
+#!desc = 借 App 签名模板自动签到/喂食/领奖/收饲料, 复用快手极速版登录态 (由青龙脚本移植)
+#!author = Mist (青龙原版) / Loon 移植
+#!homepage = https://github.com/yang7758258/ohhh_QL-Script
+
+[Argument]
+capture = switch,true,tag=启用签名捕获,desc=打开招财鸭时自动刷新签名模板
+sign = switch,true,tag=启用自动任务,desc=按定时表达式自动签到/喂食/领奖/收饲料
+notify = switch,true,tag=通知,desc=任务结果时发送通知
+cronExpression = input,"10 8,12,18,21 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:10/12:10/18:10/21:10
+
+[Script]
+http-request ^https:\/\/[^\/]*\.kuaishou\.com\/.*(luckyDuck|task\/report|taskReward).* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/ksduck_capture.js, tag=招财鸭签名捕获, requires-body=true, enable={capture}
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/ksduck_loon.js, tag=快手招财鸭任务, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = *.kuaishou.com

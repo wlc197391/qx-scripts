@@ -1,0 +1,18 @@
+#!name = 波点音乐 签到与金币任务 (简化版)
+#!desc = 波点音乐普通奖励任务: 签到/开宝箱/听歌/吃饭/免费抽奖, 自动获取登录态 (由青龙脚本移植, 不含广告加码)
+#!author = Mist (青龙原版) / Loon 移植
+#!homepage = https://github.com/yang7758258/ohhh_QL-Script
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开波点音乐 App 赚金币页时自动捕获并保存登录态
+sign = switch,true,tag=启用自动任务,desc=按定时表达式自动做普通奖励任务
+notify = switch,true,tag=通知,desc=捕获成功/任务结果时发送通知
+tasks = input,"sign,floatBox,listen,dine,lottery",type=string,tag=任务清单,desc=逗号分隔: sign签到 floatBox开宝箱 listen听歌 dine吃饭 lottery免费抽奖
+cronExpression = input,"15 8,12,18 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:15/12:15/18:15 三次 (兼顾饭点与宝箱冷却)
+
+[Script]
+http-request ^https:\/\/bd-api\.kuwo\.cn\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/bodian_loon.js, requires-body=true, tag=波点音乐获取CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/bodian_loon.js, tag=波点音乐金币任务, enable={sign}, argument=[{notify},{tasks}]
+
+[MitM]
+hostname = bd-api.kuwo.cn

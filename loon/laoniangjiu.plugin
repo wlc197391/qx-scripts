@@ -1,0 +1,18 @@
+#!name = 老娘舅中式快餐 签到与积分商城
+#!desc = 老娘舅中式快餐每日签到, 自动获取登录态 (由 QX 版转换)
+#!author = TG@ZenMoFiShi (Loon 适配)
+#!homepage = https://github.com/ZenmoFeiShi/Qx
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开老娘舅中式快餐小程序时自动捕获并保存登录凭证
+sign = switch,true,tag=启用自动签到,desc=按定时表达式自动签到并保活登录态
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+cronExpression = input,"10 0,2,4,6,8,10,12,14,16,18,20,22 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每 2 小时的第 10 分钟运行 (保活+签到)
+
+[Script]
+http-request ^https?:\/\/(?:webapi|qmwebapi)\.qmai\.cn\/web\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/laoniangjiu_loon.js, tag=老娘舅获取CK, enable={capture}, argument=[{notify}]
+http-response ^https?:\/\/(?:webapi|qmwebapi)\.qmai\.cn\/web\/account-center\/oauth\/mini-app-login script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/laoniangjiu_loon.js, requires-body=true, tag=老娘舅登录捕获, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/laoniangjiu_loon.js, tag=老娘舅中式快餐签到, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = webapi.qmai.cn, qmwebapi.qmai.cn

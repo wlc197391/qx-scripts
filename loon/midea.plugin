@@ -1,0 +1,18 @@
+#!name = 美的服务签到
+#!desc = 美的服务每日签到, 自动获取并刷新登录态 (由 QX 版转换)
+#!author = TG@ZenMoFiShi (Loon 适配)
+#!homepage = https://github.com/ZenmoFeiShi/Qx
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开美的服务小程序时自动捕获并保存登录凭证
+sign = switch,true,tag=启用自动签到,desc=每天 09:10 自动签到并刷新凭证
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+
+[Script]
+http-response ^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/midea_loon.js, requires-body=true, tag=美的服务登录捕获, enable={capture}, argument=[{notify}]
+http-request ^https:\/\/mcsp\.midea\.com\/api\/ script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/midea_loon.js, tag=美的服务获取CK, enable={capture}, argument=[{notify}]
+http-request ^https:\/\/mcsp-api\.midea\.com\/api\/ script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/midea_loon.js, tag=美的服务获取CK2, enable={capture}, argument=[{notify}]
+cron "10 9 * * *" script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/midea_loon.js, tag=美的服务签到, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = mcsp.midea.com, mcsp-api.midea.com

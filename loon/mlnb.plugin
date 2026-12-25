@@ -1,0 +1,18 @@
+#!name = 茉莉奶白签到
+#!desc = 茉莉奶白小程序每日签到、阶梯奖励核对, 自动捕获并刷新登录凭证 (由 QX 版转换)
+#!author = TG@ZenMoFiShi (Loon 适配)
+#!homepage = https://github.com/ZenmoFeiShi/Qx
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开茉莉奶白小程序时自动捕获登录凭证
+sign = switch,true,tag=启用自动签到,desc=按定时表达式自动签到
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+cronExpression = input,"25 8,12,20 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:25/12:25/20:25
+
+[Script]
+http-response ^https?:\/\/webapi\.qmai\.cn\/web\/account-center\/oauth\/(?:mini-app-login|bind-mobile) script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/mlnb_loon.js, requires-body=true, tag=茉莉奶白获取CK, enable={capture}, argument=[{notify}]
+http-request ^https?:\/\/webapi\.qmai\.cn\/web\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/mlnb_loon.js, tag=茉莉奶白刷新CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/mlnb_loon.js, tag=茉莉奶白签到, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = webapi.qmai.cn

@@ -1,0 +1,17 @@
+#!name = 美团买菜签到
+#!desc = 美团买菜买菜币签到与任务领取 (Loon 版)
+#!author = JoJoJotarou (Loon 适配)
+#!homepage = https://github.com/JoJoJotarou/myScript
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=美团买菜买菜币页面自动捕获 CK
+sign = switch,true,tag=启用自动签到,desc=按定时表达式签到领买菜币
+notify = switch,true,tag=通知,desc=签到结果通知
+cronExpression = input,"0 6,8 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron。默认每天 06:00/08:00
+
+[Script]
+http-request ^https?:\/\/mall\.meituan\.com\/api\/c\/mallcoin\/checkIn\/queryTaskListInfoV.\? script-path=https://raw.githubusercontent.com/JoJoJotarou/myScript/master/script/meituan/mall.meituan.cookie.js, tag=美团获取CK, enable={capture}
+cron {cronExpression} script-path=https://raw.githubusercontent.com/JoJoJotarou/myScript/master/script/meituan/mall.meituan.mallcoin.task.js, tag=美团买菜签到, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = mall.meituan.com

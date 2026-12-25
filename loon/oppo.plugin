@@ -1,0 +1,19 @@
+#!name = OPPO商城 签到与任务抽奖 (简化版)
+#!desc = OPPO商城每日签到/日常任务/抽奖, 自动获取登录态 (由青龙脚本移植)
+#!author = Mist (青龙原版) / Loon 移植
+#!homepage = https://github.com/yang7758258/ohhh_QL-Script
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=打开 OPPO 商城积分商城/活动页时自动捕获并保存登录态
+sign = switch,true,tag=启用自动任务,desc=按定时表达式自动签到/做任务/抽奖
+notify = switch,true,tag=通知,desc=捕获成功/任务结果时发送通知
+tasks = input,"sign,task,raffle",type=string,tag=任务清单,desc=逗号分隔: sign签到 task日常任务 raffle抽奖
+signActivity = input,"2127323960231337984",type=string,tag=签到活动ID,desc=签到活动每月更换, 失效时改这里
+cronExpression = input,"10 9 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 09:10
+
+[Script]
+http-request ^https:\/\/hd\.opposhop\.cn\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/oppo_loon.js, tag=OPPO商城获取CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/oppo_loon.js, tag=OPPO商城签到任务, enable={sign}, argument=[{notify},{tasks},{signActivity}]
+
+[MitM]
+hostname = hd.opposhop.cn

@@ -1,0 +1,17 @@
+#!name = 喜马拉雅签到任务
+#!desc = 每日签到 + 领取已完成看视频/看广告任务奖励 + 每日挑战, 自动获取CK (ClydeTime v1.0.3 2026-12-20 Loon适配)
+#!author = MartinsKing / ClydeTime, Loon适配
+#!homepage = https://github.com/ClydeTime/Surge
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=重开喜马拉雅App时自动捕获并保存CK
+sign = switch,true,tag=启用自动签到,desc=按定时表达式自动签到并领取任务奖励
+notify = switch,true,tag=通知,desc=捕获成功/签到结果时发送通知
+cronExpression = input,"35 8 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron: 分 时 日 月 周。默认每天 08:35
+
+[Script]
+http-request ^https?:\/\/xmc\.ximalaya\.com\/xmlymain-login-web\/login\/ script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/xmly_loon.js, tag=喜马拉雅获取CK, enable={capture}, argument=[{notify}]
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/xmly_loon.js, tag=喜马拉雅签到任务, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = xmc.ximalaya.com

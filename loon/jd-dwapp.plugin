@@ -1,0 +1,17 @@
+#!name = 京东积分换话费
+#!desc = 京东首页赚话费签到做任务 (xiaotaiye88 QX打包版 Loon适配, 复用京东CK; 兑换可能403)
+#!author = 6dylan6 / xiaotaiye88 (Loon 适配)
+#!homepage = https://github.com/xiaotaiye88/qx-jd-scripts
+
+[Argument]
+capture = switch,true,tag=启用捕获,desc=Safari 登录京东网页版时捕获 Cookie
+sign = switch,true,tag=启用自动签到,desc=按定时表达式赚话费签到任务
+notify = switch,true,tag=通知,desc=签到结果通知
+cronExpression = input,"38 9 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron。默认每天 09:38
+
+[Script]
+http-request ^https:\/\/[^\/]*\.jd\.com\/.* script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jd_capture.js, tag=获取京东Cookie, enable={capture}
+cron {cronExpression} script-path=https://raw.githubusercontent.com/wlc197391/qx-scripts/main/loon/jd_dwapp_loon.js, tag=京东积分换话费, enable={sign}, argument=[{notify}]
+
+[MitM]
+hostname = *.jd.com

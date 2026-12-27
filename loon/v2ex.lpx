@@ -1,0 +1,19 @@
+#!name=V2EX 每日签到
+#!desc=V2EX 每日签到领取铜币；支持 edge/www/v2ex.com 登录会话，登录后刷新每日任务页保存会话。脚本引用上游维护版，通知由上游脚本发送
+#!author=Curtinp118（原作者）, liuzhihang（更新维护）
+#!homepage=https://github.com/liuzhihang/loon-plugin
+#!icon=https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/V2ex.png
+#!tag=Check-in
+#!loon_version=3.5.1(983)
+
+[Argument]
+capture = switch,true,type=boolean,tag=启用捕获,desc=登录后打开或刷新 /mission/daily 保存会话；保存后可关闭
+sign = switch,true,type=boolean,tag=启用自动签到,desc=按定时表达式自动签到领取铜币
+cronExpression = input,"10 9 * * *",type=string,tag=定时表达式 (cron),desc=五段 cron：分 时 日 月 周。默认每天 09:10
+
+[Script]
+response if ${url} ~= /^https:\/\/(?:(?:www|edge)\.)?v2ex\.com\/mission\/daily(?:\?.*)?$/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/liuzhihang/loon-plugin/main/scripts/v2ex/v2ex.js") with requires_body=true, timeout=10, tag="V2EX抓包", enable=${capture}
+cron ${cronExpression} then script("https://raw.githubusercontent.com/liuzhihang/loon-plugin/main/scripts/v2ex/v2ex.js") with timeout=60, tag="V2EX签到", enable=${sign}
+
+[MITM]
+hostname = www.v2ex.com, edge.v2ex.com, v2ex.com
